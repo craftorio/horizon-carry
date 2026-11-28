@@ -3,6 +3,7 @@
 
 use crate::prelude::*;
 
+pub(crate) mod block;
 pub(crate) mod draw;
 pub(crate) mod look;
 pub(crate) mod skin;

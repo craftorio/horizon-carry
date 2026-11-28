@@ -2,11 +2,13 @@
 
 use crate::prelude::*;
 
-/// How a carried thing is drawn: a block as its item (a chest's or a furnace's own 3D model), a mob as its model
-/// (its variant's texture), or, for a mob whose model or texture isn't found, its spawn egg.
+/// How a carried thing is drawn: a block as its item (a chest's or a furnace's own 3D model), a block with a mod's
+/// block entity as the placed block looks (with what its block entity draws, its item when that draws nothing), a mob
+/// as its model (its variant's texture), or, for a mob whose model or texture isn't found, its spawn egg.
 #[derive(Clone)]
 pub(crate) enum Shown {
     Item(ItemStack),
+    Block(Box<CarriedBlock>, Option<ItemStack>),
     Mob {
         parts: Vec<(Arc<ModelPart>, String, u32)>,
         egg: Option<ItemStack>,
@@ -39,7 +41,13 @@ pub(crate) fn shown(
     what: &Carried,
 ) -> Option<Shown> {
     match what {
-        Carried::Block { state, .. } => item_of(host, block_id(state)).map(Shown::Item),
+        Carried::Block { state, data } => {
+            let item = item_of(host, block_id(state));
+            match CarriedBlock::new(host, state, data.as_ref()) {
+                Some(block) => Some(Shown::Block(Box::new(block), item)),
+                None => item.map(Shown::Item),
+            }
+        }
         Carried::Entity { kind, data, .. } => {
             let name = kind.trim_start_matches("minecraft:");
             let parts: Option<Vec<_>> = mob_look(name, data)
@@ -93,6 +101,13 @@ pub(crate) fn draw_shown(draw: &mut dyn BlockEntityDrawContext, shown: &Shown, s
             draw.scale([size * 2.0; 3]);
             draw.item(stack, ItemDisplayContext::Fixed, None, 0);
             draw.pop();
+        }
+        Shown::Block(block, item) => {
+            if !block.draw(draw, size)
+                && let Some(item) = item
+            {
+                draw_shown(draw, &Shown::Item(item.clone()), size);
+            }
         }
         Shown::Mob { parts, egg } => {
             draw.push();

@@ -17,6 +17,7 @@ mod state;
 /// What every module uses: the mod API, the shared helpers of this crate, and std.
 mod prelude {
     pub(crate) use crate::carried::*;
+    pub(crate) use crate::client::block::*;
     pub(crate) use crate::client::draw::*;
     pub(crate) use crate::client::look::*;
     pub(crate) use crate::client::skin::*;
