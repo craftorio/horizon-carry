@@ -93,3 +93,8 @@ Make changes through [OpenSpec](https://github.com/Fission-AI/OpenSpec) where yo
 - A small fix (a typo, a one-line bug, a version bump) needs no change.
 - `openspec/` and `.claude/` (the `/opsx` commands, made by `openspec init --tools claude`) are committed; only
   `.claude/settings.local.json` stays local.
+
+## Agents
+
+`.claude/agents/` has the agents `researcher` (Sonnet), `spec-writer` and `coder` (Opus). They follow
+`../craftorio-launcher/docs/agent-rules.md`; craftorio-launcher's `scripts/agents-sync.sh` keeps them the same everywhere.
