@@ -60,12 +60,7 @@ impl World for GameWorld<'_> {
     }
 
     fn remove_block(&mut self, pos: [i32; 3]) -> bool {
-        let Some(air) = self.host.block_state_id("minecraft:air") else {
-            return false;
-        };
-        let flags =
-            BlockUpdateFlags::NEIGHBORS | BlockUpdateFlags::CLIENTS | BlockUpdateFlags::SKIP_BLOCK_ENTITY_SIDE_EFFECTS;
-        self.level.set_block(self.host, pos, air, flags).unwrap_or(false)
+        self.set_back(pos, "minecraft:air")
     }
 
     fn place_block(&mut self, pos: [i32; 3], state: &str, data: Option<&Compound>) -> bool {
@@ -89,6 +84,14 @@ impl World for GameWorld<'_> {
         {
             let _ = entity.replace_data(host, data.clone());
         }
+        true
+    }
+
+    fn place_sound(&mut self, pos: [i32; 3]) {
+        let (host, level) = (&mut *self.host, self.level);
+        let Some(block) = level.block_state(&*host, pos) else {
+            return;
+        };
         if let Some(sound) = host.block_states().sound(block) {
             let at = pos.map(|c| f64::from(c) + 0.5);
             level.play_sound(
@@ -100,7 +103,19 @@ impl World for GameWorld<'_> {
                 sound.pitch * 0.8,
             );
         }
-        true
+    }
+
+    fn set_back(&mut self, pos: [i32; 3], state: &str) -> bool {
+        let Some(block) = self.host.block_state_id(state) else {
+            return false;
+        };
+        let flags =
+            BlockUpdateFlags::NEIGHBORS | BlockUpdateFlags::CLIENTS | BlockUpdateFlags::SKIP_BLOCK_ENTITY_SIDE_EFFECTS;
+        self.level.set_block(self.host, pos, block, flags).unwrap_or(false)
+    }
+
+    fn may_break(&mut self, player: u128, pos: [i32; 3]) -> bool {
+        super::probe::may_break(self.host, player, pos)
     }
 
     fn mob(&mut self, id: u32) -> Option<MobFacts> {

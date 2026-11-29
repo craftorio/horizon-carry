@@ -20,9 +20,11 @@ modules.
   single player both read it.
 - `src/server/`: the server decides every pick-up and put-down. `logic.rs` has the rules, over the small
   `World` of `world.rs`; `game.rs` answers `World` from the game, and `tests.rs` from a world in memory, so the
-  rules are tested without the game. `pick.rs` is the hooks' way in; `water.rs` puts down into water on the
-  client's `PutDown` message; `slowdown.rs` slows a carrying player; `arms.rs` holds their arms forward through
-  JEA (`/jea play` with `run_command`, the clip in `assets/craftorio_carry/animations/`); `mod.rs` reads the
+  rules are tested without the game (`protect_tests.rs`: protection). `pick.rs` is the hooks' way in; `probe.rs`
+  asks the game's break path whether a player may break a block, so protection mods decide on a pick-up and a
+  put-down; `water.rs` puts down into water on the client's `PutDown` message; `slowdown.rs` slows a carrying
+  player; `arms.rs` holds their arms forward through JEA (`/jea play` with `run_command`, the clip in
+  `assets/craftorio_carry/animations/`); `mod.rs` reads the
   config and puts down what a dying player carries.
 - `src/client/`: the client answers clicks while its player carries something, and reads what each player in
   view carries once a tick (`mod.rs`); it draws the load (`draw.rs`), and in first person the arms too

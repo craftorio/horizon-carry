@@ -5,17 +5,21 @@ use super::world::{BlockFacts, MobFacts, PlayerFacts, World};
 use crate::config::{DEFAULT, Rules};
 use crate::prelude::*;
 
-const ME: u128 = 1;
+pub(super) const ME: u128 = 1;
 const OTHER: u128 = 2;
-const UP: [i32; 3] = [0, 1, 0];
+pub(super) const UP: [i32; 3] = [0, 1, 0];
 
 #[derive(Default)]
-struct Memory {
+pub(super) struct Memory {
     players: HashMap<u128, PlayerFacts>,
-    blocks: HashMap<[i32; 3], BlockFacts>,
+    pub(super) blocks: HashMap<[i32; 3], BlockFacts>,
     mobs: HashMap<u32, MobFacts>,
-    carried: HashMap<u128, Carried>,
+    pub(super) carried: HashMap<u128, Carried>,
     summoned: Vec<(String, [f64; 3], Compound)>,
+    /// Where a protection mod refuses a break.
+    pub(super) protected: HashSet<[i32; 3]>,
+    /// Every place `may_break` was asked about.
+    pub(super) asked: Vec<[i32; 3]>,
 }
 
 impl World for Memory {
@@ -38,6 +42,15 @@ impl World for Memory {
         placed.data = data.cloned();
         self.blocks.insert(pos, placed);
         true
+    }
+    fn place_sound(&mut self, _pos: [i32; 3]) {}
+    fn set_back(&mut self, pos: [i32; 3], state: &str) -> bool {
+        self.blocks.insert(pos, block(state, false));
+        true
+    }
+    fn may_break(&mut self, _player: u128, pos: [i32; 3]) -> bool {
+        self.asked.push(pos);
+        !self.protected.contains(&pos)
     }
     fn mob(&mut self, id: u32) -> Option<MobFacts> {
         self.mobs.get(&id).cloned()
@@ -70,7 +83,7 @@ impl World for Memory {
 }
 
 /// A block of `state`; air, grass and water are replaceable, a block with contents is a chest's kind.
-fn block(state: &str, has_contents: bool) -> BlockFacts {
+pub(super) fn block(state: &str, has_contents: bool) -> BlockFacts {
     let id = block_id(state);
     BlockFacts {
         state: state.to_owned(),
@@ -82,7 +95,7 @@ fn block(state: &str, has_contents: bool) -> BlockFacts {
     }
 }
 
-fn items() -> Compound {
+pub(super) fn items() -> Compound {
     [(
         "Items".into(),
         Tag::List(vec![Tag::Compound([("id".into(), string("minecraft:diamond"))].into())]),
@@ -92,7 +105,7 @@ fn items() -> Compound {
 
 /// A sneaking player with both hands empty in survival, standing at the origin and looking north; a chest with a
 /// diamond at [2, 0, 0], on stone.
-fn world() -> Memory {
+pub(super) fn world() -> Memory {
     let mut w = Memory::default();
     let me = PlayerFacts {
         sneaking: true,
@@ -124,7 +137,7 @@ fn cow(data: Compound) -> MobFacts {
     }
 }
 
-fn rules() -> Rules {
+pub(super) fn rules() -> Rules {
     Rules::parse(DEFAULT).unwrap()
 }
 

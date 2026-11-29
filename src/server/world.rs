@@ -52,8 +52,15 @@ pub(crate) trait World {
     fn block(&self, pos: [i32; 3]) -> Option<BlockFacts>;
     /// Takes the block away, with nothing dropped and its contents gone with it.
     fn remove_block(&mut self, pos: [i32; 3]) -> bool;
-    /// Puts block `state` at `pos` with its block entity's `data`.
+    /// Puts block `state` at `pos` with its block entity's `data`, without a sound.
     fn place_block(&mut self, pos: [i32; 3], state: &str, data: Option<&Compound>) -> bool;
+    /// Plays the place sound of the block at `pos`.
+    fn place_sound(&mut self, pos: [i32; 3]);
+    /// Writes block `state` back at `pos`, where a put-down was refused. The block there goes without side effects:
+    /// its contents are still carried.
+    fn set_back(&mut self, pos: [i32; 3], state: &str) -> bool;
+    /// Whether the game and every mod (a protection mod) let `player` break the block at `pos`. Nothing breaks.
+    fn may_break(&mut self, player: u128, pos: [i32; 3]) -> bool;
     fn mob(&mut self, id: u32) -> Option<MobFacts>;
     fn remove_mob(&mut self, id: u32) -> bool;
     /// Whether a box of `size` (width, height) standing at `feet` touches no block.

@@ -46,6 +46,10 @@ use prelude::*;
 
 pub(crate) const NAMESPACE: &str = "craftorio_carry";
 
+/// The listener priority of the pick-up hooks: below the default (0), so a protection mod (Grief Protection, or any
+/// other at the default priority) refuses a click before this mod takes the block or the mob.
+const AFTER_PROTECTION: i32 = -1000;
+
 /// Cancels an event that the hands of a carrying player cannot do.
 fn hands_full(carrying: bool, cancelled: &mut bool) -> Flow {
     if !carrying {
@@ -71,6 +75,7 @@ impl Hooks for Mod {
         }
     }
 
+    #[listener(priority = AFTER_PROTECTION)]
     fn right_click_block(&self, host: HostSide, event: &mut RightClickBlockEvent<'_>) -> Flow {
         let click = event.click;
         if click.hand != Hand::Main {
@@ -86,6 +91,7 @@ impl Hooks for Mod {
         Flow::Cancel
     }
 
+    #[listener(priority = AFTER_PROTECTION)]
     fn entity_interact(&self, host: HostSide, event: &mut EntityInteractEvent<'_>) -> Option<InteractionResult> {
         if event.hand != Hand::Main {
             return None;
@@ -127,8 +133,12 @@ impl Hooks for Mod {
         hands_full(acting_carries(host), &mut event.cancelled)
     }
 
-    /// Hands full: no digging.
+    /// The last of all mods: the answer to Carry's own question (`server::probe`), and else hands full: no digging.
+    #[listener(priority = i32::MIN)]
     fn break_block(&self, host: &mut dyn ServerHost, event: &mut BreakBlockEvent<'_>) -> Flow {
+        if server::probe::answer(event.pos, &mut event.cancelled) {
+            return Flow::Cancel;
+        }
         hands_full(acting_carries(host), &mut event.cancelled)
     }
 

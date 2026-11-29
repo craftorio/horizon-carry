@@ -1,5 +1,6 @@
 //! The server: it decides every pick-up and put-down, keeps the hands of a carrying player full, puts down what a
-//! dying player carries, and holds the arms of a carrying player forward through JEA (`arms.rs`).
+//! dying player carries, and holds the arms of a carrying player forward through JEA (`arms.rs`). It asks the game
+//! whether a player may break a block before it takes or leaves one (`probe.rs`), so protection mods decide.
 
 use crate::prelude::*;
 
@@ -7,6 +8,9 @@ pub(crate) mod arms;
 pub(crate) mod game;
 pub(crate) mod logic;
 pub(crate) mod pick;
+pub(crate) mod probe;
+#[cfg(test)]
+mod protect_tests;
 pub(crate) mod slowdown;
 #[cfg(test)]
 mod tests;

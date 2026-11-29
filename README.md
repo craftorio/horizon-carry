@@ -23,6 +23,20 @@ While you carry something:
 
 A mob is put down only where its whole body fits. You cannot pick up a chest while a player looks into it.
 
+## Protected land
+
+Protection mods (the claims of [Grief Protection](https://github.com/craftorio/horizon-griefprotection), spawn
+protection) decide:
+
+- A right click on a block with contents or on a mob is a use of it. Carry hears the click after the protection mods
+  at the default listener priority: when they refuse the use, nothing is picked up. In a claim of Grief Protection
+  you need container trust.
+- A block without contents is taken as you break it, and a block you put down (on a block or into water) must be
+  one you may break there. Carry asks the game: it breaks the block as you, and its own `break_block` runs last of all
+  mods and cancels the break. When a protection mod refuses the break, the block stays, or the block from before
+  (air, water, grass) comes back and you still carry the load. In a claim of Grief Protection you need build trust.
+- A mob put down, and the load of a dying player, are not asked about.
+
 ## The arms
 
 The arms of a carrying player go forward through the mod

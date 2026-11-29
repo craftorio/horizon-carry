@@ -46,6 +46,11 @@ fn pick_block(w: &mut dyn World, rules: &Rules, player: u128, pos: [i32; 3]) -> 
     if !block.breakable || !rules.block(block_id(&block.state), block.has_contents) {
         return None;
     }
+    // A block that holds nothing is taken as the player breaks it: a protection mod decides now. A block with
+    // contents is used: a protection mod decided on the click before this mod heard it.
+    if !block.has_contents && !w.may_break(player, pos) {
+        return Some(InteractionResult::Fail);
+    }
     if block.viewed || !w.remove_block(pos) {
         return Some(InteractionResult::Fail);
     }
@@ -97,10 +102,22 @@ pub(crate) fn click_mob(w: &mut dyn World, rules: &Rules, player: u128, id: u32)
     Some(InteractionResult::Success)
 }
 
-/// Puts `what` down at `spot`: a block facing the player (`facing`), a mob only where its body has room.
-fn place(w: &mut dyn World, what: &Carried, spot: [i32; 3], facing: Option<&str>) -> bool {
+/// Puts `what` down at `spot`: a block facing the player (`facing`), a mob only where its body has room. A block
+/// that `by` puts down must be one they may break there: else the block from before is set back.
+fn place(w: &mut dyn World, what: &Carried, spot: [i32; 3], facing: Option<&str>, by: Option<u128>) -> bool {
     match what {
-        Carried::Block { state, data } => w.place_block(spot, &placed_state(state, facing), data.as_ref()),
+        Carried::Block { state, data } => {
+            let Some(before) = w.block(spot) else { return false };
+            if !w.place_block(spot, &placed_state(state, facing), data.as_ref()) {
+                return false;
+            }
+            if by.is_some_and(|player| !w.may_break(player, spot)) {
+                w.set_back(spot, &before.state);
+                return false;
+            }
+            w.place_sound(spot);
+            true
+        }
         Carried::Entity { kind, data, size } => {
             let feet = [f64::from(spot[0]) + 0.5, f64::from(spot[1]), f64::from(spot[2]) + 0.5];
             w.room(feet, *size) && w.summon(kind, feet, data)
@@ -109,7 +126,7 @@ fn place(w: &mut dyn World, what: &Carried, spot: [i32; 3], facing: Option<&str>
 }
 
 /// Puts what `player` carries down at `spot`. False (and they still carry it) when it does not go there: the
-/// spot is where they stand, or a mob has no room for its body.
+/// spot is where they stand, a mob has no room for its body, or the player may not break a block there (a claim).
 pub(crate) fn put_at(w: &mut dyn World, player: u128, spot: [i32; 3]) -> bool {
     let (Some(what), Some(facts)) = (w.carried(player), w.player(player)) else {
         return false;
@@ -118,7 +135,7 @@ pub(crate) fn put_at(w: &mut dyn World, player: u128, spot: [i32; 3]) -> bool {
     if spot[0] == x && spot[2] == z && (spot[1] == y || spot[1] == y + 1) {
         return false;
     }
-    let placed = place(w, &what, spot, facts.facing.as_deref());
+    let placed = place(w, &what, spot, facts.facing.as_deref(), Some(player));
     if placed {
         w.set_carried(player, None);
     }
@@ -126,13 +143,13 @@ pub(crate) fn put_at(w: &mut dyn World, player: u128, spot: [i32; 3]) -> bool {
 }
 
 /// A player died at `feet`: what they carry goes down there, or in the first free place up to 7 blocks above.
-/// (The place of a dead player's feet is free to use.)
+/// (The place of a dead player's feet is free to use. No protection is asked: the load must not be lost.)
 pub(crate) fn death(w: &mut dyn World, player: u128, feet: [i32; 3]) -> bool {
     let Some(what) = w.carried(player) else { return false };
     let [x, y, z] = feet;
     let placed = (0..8)
         .map(|up| [x, y + up, z])
-        .any(|spot| w.block(spot).is_some_and(|b| b.replaceable) && place(w, &what, spot, None));
+        .any(|spot| w.block(spot).is_some_and(|b| b.replaceable) && place(w, &what, spot, None, None));
     if placed {
         w.set_carried(player, None);
     }
