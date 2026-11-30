@@ -1,0 +1,5 @@
+# One Cargo target folder for all our Horizon mods: they build the same Horizon crates, and a target of their own
+# takes 2 to 6 GB in each. The path is relative to this repository's root (the parent of .cargo).
+# `make horizon-clean` of craftorio-launcher sweeps old files from it.
+[build]
+target-dir = "../horizon-work/cargo-target"
