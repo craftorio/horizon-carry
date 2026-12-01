@@ -166,6 +166,33 @@ impl EntityRenderLayer for CarriedLayer {
     }
 }
 
+/// Where a carried thing is held in first person: its size across, the height of its centre below the eye, the
+/// distance of the arms from the middle, at one block in front of the eye, and the tilt (degrees) that shows its top.
+struct HandPose {
+    size: f32,
+    low: f32,
+    arms: f32,
+    tilt: f32,
+}
+
+/// A block as Carry On draws it (`setupBlockTransformations`: scale 2.5, then 0.5 down and 1 forward): a block
+/// 2.5 across, 2.5 in front of the eye and 1.25 below it, tilted by 8 degrees. Here the same look at a fifth of
+/// the distance.
+const BLOCK_HAND: HandPose = HandPose {
+    size: 1.0,
+    low: -0.5,
+    arms: 0.56,
+    tilt: 8.0,
+};
+
+/// A mob, as the owner set it in game.
+const MOB_HAND: HandPose = HandPose {
+    size: 0.75,
+    low: -0.62,
+    arms: 0.42,
+    tilt: 20.0,
+};
+
 /// In first person, the carried thing is held in front with both hands, in place of the arms: below the view,
 /// tilted so its top shows, the arms along its sides in the player's own skin.
 pub(crate) fn hand(host: &dyn ClientHost, event: &mut RenderHandEvent<'_, '_>) -> Flow {
@@ -180,13 +207,15 @@ pub(crate) fn hand(host: &dyn ClientHost, event: &mut RenderHandEvent<'_, '_>) -
     };
     if event.render.hand == Hand::Main {
         let draw = &mut *event.draw;
-        let low = -0.62 - event.render.equip * 0.4;
+        let mob = matches!(shown, Shown::Mob { .. });
+        let pose = if mob { MOB_HAND } else { BLOCK_HAND };
+        let low = pose.low - event.render.equip * 0.4;
         if let (Some(arms), Some((sprite, _))) = (arms, host.local_player_arm_skin()) {
             for (part, side) in [(&arms.right, 1.0f32), (&arms.left, -1.0)] {
                 let mut part = (**part).clone();
                 (part.x, part.y, part.z, part.x_rot, part.y_rot, part.z_rot) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
                 draw.push();
-                draw.translate([0.42 * side, low - 0.05, -0.3]);
+                draw.translate([pose.arms * side, low - 0.05, -0.3]);
                 // the arm's length (+y, down in the model) points into the screen, a little inwards
                 draw.rotate_about([0.0, 1.0, 0.0], 8.0 * side, [0.0; 3]);
                 draw.rotate_about([1.0, 0.0, 0.0], -90.0, [0.0; 3]);
@@ -196,12 +225,12 @@ pub(crate) fn hand(host: &dyn ClientHost, event: &mut RenderHandEvent<'_, '_>) -
         }
         draw.push();
         draw.translate([0.0, low, -1.0]);
-        draw.rotate_about([1.0, 0.0, 0.0], 20.0, [0.0; 3]);
-        if matches!(shown, Shown::Mob { .. }) {
+        draw.rotate_about([1.0, 0.0, 0.0], pose.tilt, [0.0; 3]);
+        if mob {
             // a mob looks the way the player does
             draw.rotate_about([0.0, 1.0, 0.0], 180.0, [0.0; 3]);
         }
-        draw_shown(draw, &shown, 0.75);
+        draw_shown(draw, &shown, pose.size);
         draw.pop();
     }
     event.cancelled = true;
