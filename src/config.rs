@@ -36,6 +36,7 @@ deny = [
   "minecraft:test_instance_block",
   "*_door",
   "minecraft:piston_head",
+  "craftorio_idols:*",
 ]
 
 [mobs]
