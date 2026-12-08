@@ -97,5 +97,5 @@ To make a release, change `version` in `horizon-mod.toml` and `Cargo.toml`, push
 
 ## License
 
-GPL-3.0-only, see [LICENSE](LICENSE). A mod that uses this mod's code must also be GPL. Carry is a new mod written in Rust. It does not use the code or the assets of
+LGPL-3.0-or-later, see [LICENSE](LICENSE). A mod that uses this mod's code must stay under the LGPL. Carry is a new mod written in Rust. It does not use the code or the assets of
 Carry On.
