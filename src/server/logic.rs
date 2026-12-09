@@ -74,7 +74,7 @@ pub(crate) fn click_mob(w: &mut dyn World, rules: &Rules, player: u128, id: u32)
         return None;
     }
     let mob = w.mob(id)?;
-    if !mob.living || !mob.alone || !rules.mob(&mob.kind, mob.monster) {
+    if !mob.living || !mob.alone || !rules.mob(&mob.kind, mob.monster, mob.baby) {
         return None;
     }
     // somebody else's pet stays theirs

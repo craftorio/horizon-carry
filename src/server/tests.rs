@@ -133,6 +133,7 @@ fn cow(data: Compound) -> MobFacts {
         size: [0.9, 1.4],
         living: true,
         monster: false,
+        baby: false,
         alone: true,
     }
 }
@@ -313,6 +314,22 @@ fn the_rules_decide_which_mobs() {
     assert_eq!(click_mob(&mut mine, &rules(), ME, 4), Some(InteractionResult::Success));
     let monsters = Rules::parse("[mobs]\nmonsters = true\n").unwrap();
     assert_eq!(click_mob(&mut w, &monsters, ME, 1), Some(InteractionResult::Success));
+}
+
+#[test]
+fn only_a_baby_villager_is_carried() {
+    let villager = |age: i32| MobFacts {
+        kind: "minecraft:villager".into(),
+        baby: age < 0,
+        ..cow([("Age".into(), Tag::Int(age))].into())
+    };
+    let mut w = world();
+    w.mobs.insert(1, villager(0));
+    assert_eq!(click_mob(&mut w, &rules(), ME, 1), None);
+    assert!(w.mobs.contains_key(&1) && !w.carried.contains_key(&ME));
+    w.mobs.insert(2, villager(-24000));
+    assert_eq!(click_mob(&mut w, &rules(), ME, 2), Some(InteractionResult::Success));
+    assert!(w.carried.contains_key(&ME) && !w.mobs.contains_key(&2));
 }
 
 #[test]

@@ -42,6 +42,8 @@ pub(crate) struct MobFacts {
     pub(crate) size: [f64; 2],
     pub(crate) living: bool,
     pub(crate) monster: bool,
+    /// A young one (its `Age` is below 0).
+    pub(crate) baby: bool,
     /// No rider, not riding, in one piece.
     pub(crate) alone: bool,
 }

@@ -48,6 +48,8 @@ other_players_pets = false
 allow = []
 # never picked up (players never are)
 deny = ["minecraft:ender_dragon", "minecraft:wither", "minecraft:warden", "minecraft:elder_guardian"]
+# picked up only while they are babies (adult villagers, and so the guards of Armed Villagers, stay where they are)
+babies_only = ["minecraft:villager"]
 
 [carrying]
 # how much slower a carrying player walks: 0.25 is a quarter slower, 0 not at all
@@ -63,6 +65,7 @@ pub struct Rules {
     pub other_players_pets: bool,
     pub allow_mobs: Vec<String>,
     pub deny_mobs: Vec<String>,
+    pub babies_only_mobs: Vec<String>,
     pub slowdown: f64,
 }
 
@@ -110,6 +113,7 @@ impl Rules {
             other_players_pets: flag("mobs", "other_players_pets")?,
             allow_mobs: ids("mobs", "allow")?,
             deny_mobs: ids("mobs", "deny")?,
+            babies_only_mobs: ids("mobs", "babies_only")?,
             slowdown,
         })
     }
@@ -119,10 +123,11 @@ impl Rules {
         !listed(&self.deny_blocks, id) && (has_contents || !self.only_with_contents || listed(&self.allow_blocks, id))
     }
 
-    /// Whether a mob `kind` is picked up; `monster`: its type is an enemy.
-    pub fn mob(&self, kind: &str, monster: bool) -> bool {
+    /// Whether a mob `kind` is picked up; `monster`: its type is an enemy; `baby`: it is not grown up.
+    pub fn mob(&self, kind: &str, monster: bool, baby: bool) -> bool {
         kind != "minecraft:player"
             && !listed(&self.deny_mobs, kind)
+            && (baby || !listed(&self.babies_only_mobs, kind))
             && (!monster || self.monsters || listed(&self.allow_mobs, kind))
     }
 }
@@ -168,11 +173,24 @@ mod tests {
         assert!(!rules.block("minecraft:stone", false));
         assert!(!rules.block("minecraft:red_bed", true));
         assert!(!rules.block("minecraft:spawner", true));
-        assert!(rules.mob("minecraft:cow", false));
-        assert!(!rules.mob("minecraft:zombie", true));
-        assert!(!rules.mob("minecraft:wither", false));
-        assert!(!rules.mob("minecraft:player", false));
+        assert!(rules.mob("minecraft:cow", false, false));
+        assert!(!rules.mob("minecraft:zombie", true, false));
+        assert!(!rules.mob("minecraft:wither", false, false));
+        assert!(!rules.mob("minecraft:player", false, false));
         assert_eq!(rules.slowdown, 0.25);
+    }
+
+    #[test]
+    fn only_babies_of_the_babies_only_list() {
+        let rules = Rules::parse(DEFAULT).unwrap();
+        assert!(!rules.mob("minecraft:villager", false, false));
+        assert!(rules.mob("minecraft:villager", false, true));
+        // other mobs do not care about age, and the deny list wins over a baby
+        assert!(rules.mob("minecraft:cow", false, false));
+        assert!(rules.mob("minecraft:cow", false, true));
+        assert!(!rules.mob("minecraft:warden", false, true));
+        let open = Rules::parse("[mobs]\nbabies_only = []\n").unwrap();
+        assert!(open.mob("minecraft:villager", false, false));
     }
 
     #[test]
@@ -185,8 +203,8 @@ mod tests {
         assert!(!rules.block("minecraft:red_shulker_box", true));
         // the deny list given replaces the default one
         assert!(rules.block("minecraft:red_bed", true));
-        assert!(rules.mob("minecraft:creeper", true));
-        assert!(!rules.mob("minecraft:zombie", true));
+        assert!(rules.mob("minecraft:creeper", true, false));
+        assert!(!rules.mob("minecraft:zombie", true, false));
         assert_eq!(rules.slowdown, 0.0);
         assert!(!rules.other_players_pets);
     }

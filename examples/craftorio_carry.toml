@@ -36,6 +36,8 @@ other_players_pets = false
 allow = []
 # never picked up (players never are)
 deny = ["minecraft:ender_dragon", "minecraft:wither", "minecraft:warden", "minecraft:elder_guardian"]
+# picked up only while they are babies (adult villagers, and so the guards of Armed Villagers, stay where they are)
+babies_only = ["minecraft:villager"]
 
 [carrying]
 # how much slower a carrying player walks: 0.25 is a quarter slower, 0 not at all

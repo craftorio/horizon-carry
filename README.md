@@ -56,6 +56,7 @@ You can set:
 
 - which blocks you can pick up: only blocks with contents, or all blocks that can be broken;
 - lists of blocks and mobs that you always can, or never can, pick up (an id can have one `*`);
+- mobs that you can pick up only while they are babies (by default villagers: a grown-up villager stays);
 - if monsters, and the pets of other players, can be picked up;
 - how much slower a player walks with a load.
 

@@ -128,6 +128,7 @@ impl World for GameWorld<'_> {
             && entity.vehicle(host).is_none();
         Some(MobFacts {
             monster: host.entity_type_is_enemy(&kind),
+            baby: matches!(data.get(&"Age".into()), Some(Tag::Int(age)) if *age < 0),
             living: host.living(entity).is_some(),
             size: entity.dimensions(host).unwrap_or(DEFAULT_SIZE),
             data,
