@@ -1,6 +1,6 @@
 id = "craftorio_carry"
 name = "Carry"
-version = "0.6.2"
+version = "0.6.3"
 authors = ["Craftorio"]
 license = "LGPL-3.0-or-later"
 license_url = "https://www.gnu.org/licenses/lgpl-3.0.html"
